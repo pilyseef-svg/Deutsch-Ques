@@ -70,18 +70,29 @@ function start(all=false){
  render();
 }
 function render(){
- const q=quiz[index];$('counter').textContent=`${index+1} / ${quiz.length}`;
- $('bar').style.width=`${(index+1)/quiz.length*100}%`;
- $('questionArea').innerHTML='';
- let card=document.createElement('div');card.className='qcard';
- let meta=document.createElement('div');meta.className='qmeta';meta.innerHTML=`<span class="tag">${q.level}</span><span class="tag">${q.category}</span>`;
- let title=document.createElement('div');title.className='qtext';title.textContent=q.q;
- let opts=document.createElement('div');opts.className='options';
- q.options.forEach((o,i)=>{let b=document.createElement('button');b.className='opt'+(answers[index]===i?' selected':'');b.textContent=String.fromCharCode(65+i)+'. '+o;b.disabled=submitted;b.onclick=()=>{answers[index]=i;render();};opts.appendChild(b);});
- card.append(meta,title,opts);
- if(submitted){let f=document.createElement('div');f.className='feedback';f.innerHTML=(answers[index]===q.answer?'✅ إجابة صحيحة':'❌ الإجابة الصحيحة: <b>'+q.options[q.answer]+'</b>')+'<br>'+q.explain;card.appendChild(f);}
- $('questionArea').appendChild(card);
- $('prev').disabled=index===0;$('next').disabled=index===quiz.length-1;
+ const area=$('questionArea');area.innerHTML='';
+ const done=Object.keys(answers).length;
+ $('counter').textContent=`${done} / ${quiz.length} answered`;
+ $('bar').style.width=`${done/quiz.length*100}%`;
+ quiz.forEach((q,i)=>{
+  const card=document.createElement('div');card.className='qcard';card.id='question-'+i;
+  const meta=document.createElement('div');meta.className='qmeta';meta.innerHTML=`<span class="tag">${q.level}</span><span class="tag">${q.category}</span><span class="tag">Question ${i+1}</span>`;
+  const title=document.createElement('div');title.className='qtext';title.textContent=q.q;
+  const opts=document.createElement('div');opts.className='options';
+  q.options.forEach((o,j)=>{
+   const btn=document.createElement('button');
+   let cls='opt'+(answers[i]===j?' selected':'');
+   if(submitted && j===q.answer) cls+=' correct';
+   if(submitted && answers[i]===j && j!==q.answer) cls+=' wrong';
+   btn.className=cls;btn.textContent=String.fromCharCode(65+j)+'. '+o;btn.disabled=submitted;
+   btn.onclick=()=>{answers[i]=j;render();const next=document.getElementById('question-'+i);if(next)next.scrollIntoView({block:'nearest',behavior:'instant'});};
+   opts.appendChild(btn);
+  });
+  card.append(meta,title,opts);
+  if(submitted){const f=document.createElement('div');f.className='feedback';f.innerHTML=(answers[i]===q.answer?'✅ Correct':'❌ Correct answer: <b>'+q.options[q.answer]+'</b>')+'<br>'+q.explain;card.appendChild(f);}
+  area.appendChild(card);
+ });
+ $('prev').classList.add('hidden');$('next').classList.add('hidden');
  $('submit').classList.toggle('hidden',submitted);
 }
 $('start').onclick=()=>start(false);$('allTest').onclick=()=>start(true);
